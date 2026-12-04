@@ -1,4 +1,4 @@
-# [INSERT quickstart title here]
+# Govern retail code quality on OpenShift
 
 > **CONTRIBUTOR TODO: update title**
 >

@@ -1,7 +1,7 @@
 # Qodo 7.32.8 values for OpenShift project qodo-eval, published through OpenShift Routes.
-# Install with QUICKSTART.md. Contains no credentials.
+# Install with the Deploy section of README.md. Contains no credentials.
 # Before installing, replace CLUSTER_APPS_DOMAIN with your cluster's apps domain
-# (QUICKSTART.md shows the command). For another project name, replace every "qodo-eval".
+# (README.md shows the command). For another project name, replace every "qodo-eval".
 # Base install: bundled PostgreSQL (pgvector), Redis, RabbitMQ and local
 # Zitadel login. AI, Git, webhooks and corporate SSO stay off until later.
 

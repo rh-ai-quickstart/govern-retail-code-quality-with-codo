@@ -1,33 +1,10 @@
-# Govern retail code quality on OpenShift
+# Qodo - The AI Code Review and Governance Layer.
 
-> **CONTRIBUTOR TODO: update title**
->
-> Replace the H1 title above with your quickstart title
->
-> **TITLE requirements:**
-> - MAX CHAR: 64
-> - Industry use case, e.g.: "Protect patient data with LLM guardrails"
->
-> _TITLE will be extracted for publication._
-
-[Add your short description here - max 160 characters]
-
-> **CONTRIBUTOR TODO: short description**
->
-> Add a SHORT DESCRIPTION of your use case between H1 title and the Table of Contents
->
-> **SHORT DESCRIPTION requirements:**
-> - MAX CHAR: 160
-> - Describe the INDUSTRY use case
->
-> _SHORT DESCRIPTION will be extracted for publication._
+See how Qodo on OpenShift catches critical bugs and enforces enterprise dependency policies in a single pull request, before code reaches production.
 
 ## Table of Contents
 
-> **CONTRIBUTOR TODO: update table of contents links**
->
-> This section is recommended for better navigation. The links below are examples - update them to match your actual README sections.
-
+- [Quick Start](#quick-start)
 - [Overview](#overview)
 - [Detailed description](#detailed-description)
   - [See it in action](#see-it-in-action)
@@ -39,396 +16,361 @@
 - [Deploy](#deploy)
   - [Prerequisites](#prerequisites)
   - [Installation](#installation)
+    - [Sign in](#sign-in)
+    - [Connect your Git provider](#connect-your-git-provider)
+    - [Test model access](#test-model-access)
+    - [Connect a model](#connect-a-model)
+    - [Option: private access](#option-private-access)
   - [Validating the deployment](#validating-the-deployment)
   - [Delete](#delete)
 - [Repository structure](#repository-structure)
 - [References](#references)
-- [Technical details](#technical-details)
 - [Tags](#tags)
+
+## Quick Start
+
+Install Qodo 7.32.8 in an OpenShift project with one `values.yaml`, sign in and connect your Git provider from the portal. OpenShift Routes are the default; a private option keeps everything inside the cluster. Every step is in [Deploy](#deploy).
 
 ## Overview
 
-> **CONTRIBUTOR TODO: add overview**
->
-> Write 2-4 sentences that give a high-level summary of what this quickstart does.
->
-> **Focus on:**
-> - What problem does this solve?
-> - Who is this for? (e.g., "Healthcare providers managing patient data")
-> - What will users be able to do after deploying this?
->
-> Keep it non-technical - save technical details for later sections.
+This quickstart demonstrates how Qodo on Red Hat OpenShift brings AI-powered code review and governance into enterprise development workflows. It helps engineering teams improve code quality, enforce organizational standards, and maintain consistency across human-written and AI-generated code. Using a real-world retail scenario, you'll learn how to detect critical defects and prevent policy violations before code reaches production. [Explore Qodo’s code review and governance platform](https://www.qodo.ai/)
 
 ## Detailed description
 
-> **CONTRIBUTOR TODO: add detailed description**
->
-> Write 2-3 paragraphs that expand on the overview.
->
-> **Include:**
-> - The business/industry problem in more detail
-> - How this quickstart addresses that problem
-> - Key features or capabilities users will gain
-> - Real-world scenarios where this would be used
->
-> This is about the USE CASE, not the technology. Don't explain how it works technically yet.
->
-> **Example:** "In healthcare settings, clinicians often need to quickly access patient information while ensuring HIPAA compliance. This quickstart demonstrates how AI can summarize patient records while maintaining strict data privacy through guardrails..."
+A developer adds stock reservations and a new dependency to the same pull request. The subtraction looks reasonable when stock is plentiful. When demand exceeds supply, it leaves inventory negative. The dependency creates a second review question. Its tarball comes directly from public npm, while this retailer requires its internal registry.
 
+Give Qodo the registry policy once. On the pull request, the checkout developer can inspect the stock calculation alongside the policy finding, reproduce the oversell locally, and push one fix. The reviewer can then trace what changed between commits in the Qodo portal. For a retailer with several teams, that shared rule carries an engineering decision into each team’s review. [How a Fortune 100 retailer uses Qodo](https://www.qodo.ai/blog/case-study-fortune-100-company-improves-code-quality-with-qodo/)
 
 ### See it in action
 
-> **CONTRIBUTOR TODO: add demo links**
->
-> This section is RECOMMENDED but optional.
->
-> **Add links to:**
-> - Arcade interactive demos (preferred)
-> - YouTube/video walkthroughs
-> - Live demo instances (if available)
->
-> This helps users see the value before deploying. Many users don't have immediate access to deployment environments, so demos are crucial.
->
-> **Example:**
-> - [Try the interactive demo](https://example.com/interactive-demo-link)
-> - [Watch the 3-minute walkthrough](https://example.com/demo-video)
+[Watch Qodo’s 3.0 product overview on YouTube](https://www.youtube.com/watch?v=ulEZK4SIDRs) for a look at how teams apply their engineering standards to AI-generated code.
 
 ### Architecture diagrams
 
-> **CONTRIBUTOR TODO: add architecture diagram**
->
-> This section is REQUIRED.
->
-> **Include:**
-> - A clear architecture diagram showing components and data flow
-> - Put image files in `docs/images/` folder
-> - Use descriptive filenames (e.g., `architecture-overview.png`)
-> - Add alt text for accessibility
->
-> **Example:**
-> ```
-> ![Architecture diagram showing data flow from user input through LLM to output](docs/images/architecture-overview.png)
-> ```
->
-> Optionally add a brief explanation of the diagram below the image.
+![The Git provider sends a review webhook to Qodo on OpenShift. Qodo calls the OpenShift AI model endpoint and publishes findings to the pull request and its portal.](docs/images/qodo-openshift-architecture.svg)
 
+The Git provider delivers the review event to the webhook Route. Qodo loads the diff and the team’s active rule, sends the review request through its AI gateway, and records the findings. The developer sees them on the PR and in the portal.
 
 ## Requirements
 
-> _This section groups all prerequisites users need before deploying_
+The base installation runs Qodo in one OpenShift project with bundled PostgreSQL with pgvector, Redis, RabbitMQ and local Zitadel sign-in. Reviewing pull requests also needs an AI model endpoint and a Git provider, which you connect after the install.
 
 ### Minimum hardware requirements
 
-> **CONTRIBUTOR TODO: add minimum hardware requirements**
->
-> This section is REQUIRED. Be SPECIFIC - don't say "GPU", say exactly which GPU.
->
-> **Include:**
-> - CPU: specify cores, requests, and limits
-> - Memory: specify GiB, requests, and limits  
-> - GPU: exact models (e.g., "NVIDIA A10, A100, L40S, or T4")
-> - Storage: if significant storage is needed
->
-> If your quickstart deploys a model, list the model's resource requirements separately.
->
-> **Example:**
->
-> **Application:**
-> - CPU: 2 vCPU (request) / 4 vCPU (limit)
-> - Memory: 4 GiB (request) / 8 GiB (limit)
->
-> **LLM (if deploying a model):**
-> - CPU: 4 vCPU (request) / 8 vCPU (limit)
-> - Memory: 16 GiB (request) / 32 GiB (limit)
-> - GPU: 1 NVIDIA GPU (A10, A100, L40S, T4, or similar)
->
-> > **Note**: If using MaaS (external model endpoint), GPU is not required.
+- Linux AMD64 workers with about 6 vCPU and 20 GiB of memory free for the installation's requests.
+- A default StorageClass with ReadWriteOnce provisioning and room for five claims, 141 GiB in total: two 50 GiB Git caches, 20 GiB for PostgreSQL, 16 GiB for RabbitMQ and 5 GiB for Redis.
+- Qodo itself needs no GPU. A model served on OpenShift AI uses its own compute.
+
+For larger teams, size workers and storage from the [Qodo capacity planning](https://docs.qodo.ai/on-prem/qodo-on-premise/infrastructure-requirements#cluster-access-and-capacity) guidance.
 
 ### Minimum software requirements
 
-> **CONTRIBUTOR TODO: add minimum software requirements**
->
-> This section is REQUIRED. Be SPECIFIC about versions.
->
-> **Include:**
-> - OpenShift version (e.g., "OpenShift 4.14 or later")
-> - OpenShift AI version (e.g., "OpenShift AI 2.22 or later")
-> - Other platform dependencies (operators, services)
-> - Client tools (oc CLI, helm, etc.)
->
-> **BAD:** "Requires OpenShift AI"  
-> **GOOD:** "Tested with OpenShift AI 2.22-2.25 on OpenShift 4.14+"
+| Component | Version or capability |
+| --- | --- |
+| Cluster | OpenShift 4.17 or later (Kubernetes 1.30 or later). [OpenShift support statement](https://docs.qodo.ai/on-prem/qodo-on-premise/infrastructure-requirements#red-hat-openshift-support) |
+| Security | The default `restricted-v2` SCC. Do not grant `anyuid` or set fixed user and group IDs; OpenShift assigns them. |
+| Routes | The router's default `*.apps` certificate is issued by a public CA, such as Let's Encrypt. Qodo's pods call its own hostnames through the router, and Git providers deliver webhooks to them. A self-signed router certificate needs one extra step in [Prerequisites](#prerequisites). |
+| Network | Workers can pull images from `artif-reg-self-hosted.codium.ai`. Your workstation can reach `artifacts-self-hosted.qodo.ai`. If the project has a default-deny NetworkPolicy, allow traffic between its pods, DNS, the Kubernetes API and the router. |
+| Workstation | Helm 3.8 or later, kubectl 1.25 or later and a browser. OpenSSL and Google Chrome or Chromium for the private access option. |
+| Qodo license | A Qodo evaluation license: your registry username (Trial email) and license ID. |
+
+The bundled PostgreSQL and Redis are fine for a proof of concept. For full production, we recommend external PostgreSQL and Redis.
+
+Production deployments usually add external PostgreSQL, corporate SSO, monitoring and autoscaling. See [database setup](https://docs.qodo.ai/on-prem/qodo-on-prem-helm-chart-overview#5-database), [SSO configuration](https://docs.qodo.ai/on-prem/qodo-on-prem-helm-chart-overview), [network requirements](https://docs.qodo.ai/on-prem/qodo-on-premise/network-and-security-considerations) and [optional infrastructure dependencies](https://docs.qodo.ai/on-prem/qodo-on-premise/infrastructure-requirements).
 
 ### Required user permissions
 
-> **CONTRIBUTOR TODO: add user permissions**
->
-> This section is REQUIRED. Be clear about what permissions are needed.
->
-> **Options:**
-> - Regular user with standard permissions (preferred!)
-> - Namespace admin
-> - Cluster admin (only if absolutely necessary - explain why)
->
-> **Example:**
->
-> This quickstart can be deployed by any user with:
-> - Permission to create projects/namespaces
-> - Permission to deploy applications via Helm
-> - No cluster admin access required
-
+- **Cluster administrator, once.** Creates the project, grants the evaluator the `admin` role in it and, if the router certificate is self-signed, adds its CA to the project.
+- **Evaluator.** The `admin` role in the prepared project. Installs Qodo with Helm, signs in and promotes the first administrator.
+- **Git provider administrator.** Approves the Qodo integration for the demo repositories. The developer needs permission to push a branch and open a pull request.
+- **Model consumer.** Permission to call the selected chat and embedding models from the Qodo project.
 
 ## Deploy
 
-> _This section contains all deployment instructions_
+Install Qodo 7.32.8 with standard images in an OpenShift project, publish it through OpenShift Routes and sign in from your browser. You can add AI models, Git, webhooks and corporate SSO later. If nothing may be exposed outside the cluster, use [private access](#option-private-access) instead.
+
+> **Tested with:** Qodo 7.32.8 on Red Hat OpenShift 4.22 (Kubernetes 1.35) and Helm 4.2, installed by a user with only the `admin` role in the project. Both the Routes default and the private access option were installed, signed in to and upgraded in place.
 
 ### Prerequisites
 
-> **CONTRIBUTOR TODO: verify and update prerequisites**
->
-> List specific items users must have/do BEFORE running installation commands.
->
-> **Include:**
-> - Access to specific platforms/clusters
-> - CLI tools installed (with version requirements)
-> - Authentication/credentials needed
-> - Network access requirements
->
-> **Example:**
->
-> Before deploying, ensure you have:
-> - Access to a Red Hat OpenShift cluster with OpenShift AI 2.22+ installed
-> - `oc` CLI (version 4.14+) installed and authenticated
-> - `helm` CLI (version 3.12+) installed
-> - API key for your model endpoint (if using MaaS)
+Before you start, you need:
+
+- your Qodo Trial email and license ID
+- the `values.yaml` for your project. [`quickstart/openshift/values.yaml`](quickstart/openshift/values.yaml) is ready for a project named `qodo-eval`. It contains no credentials.
+- Helm 3.8 or later, kubectl 1.25 or later and a browser
+- the `admin` role in a prepared project
+
+A prepared project is an empty, dedicated OpenShift project that meets the [requirements](#requirements). The cluster administrator creates it once:
+
+```bash
+NS=qodo-eval
+EVALUATOR='evaluator-openshift-user'
+kubectl create namespace "$NS"
+kubectl create rolebinding qodo-evaluator --clusterrole=admin --user="$EVALUATOR" -n "$NS"
+kubectl get storageclass   # one class must show (default)
+```
+
+For the Routes default only: if the router uses OpenShift's self-signed default certificate, the cluster administrator also gives Qodo's pods its CA. Skip this step for [private access](#option-private-access), which creates its own `custom-ca-cert` Secret:
+
+```bash
+kubectl get configmap default-ingress-cert -n openshift-config-managed \
+  -o jsonpath='{.data.ca-bundle\.crt}' > router-ca.pem
+kubectl create secret generic custom-ca-cert -n "$NS" --from-file=router-ca.pem
+```
 
 ### Installation
 
-> **CONTRIBUTOR TODO: customize installation steps**
->
-> Provide STEP-BY-STEP instructions. Assume users have limited knowledge.
->
-> **Include:**
-> - Clear numbered steps
-> - Exact commands to run (users should be able to copy/paste)
-> - Explanation of what each major step does
-> - Any configuration choices users need to make
->
-> Test these steps yourself on a fresh environment to ensure they work!
->
-> **Key things to update:**
-> - Replace "my-quickstart" and "YOUR_QUICKSTART_NAME" with your actual names
-> - Add any additional --set flags specific to your quickstart
-> - If your quickstart requires a model, keep the model options section below
-> - If your quickstart does NOT require a model, remove the model options section below entirely
-
-1. Clone the repository:
-```bash
-git clone https://github.com/rh-ai-quickstart/YOUR_QUICKSTART_NAME.git
-cd YOUR_QUICKSTART_NAME
-```
-
-2. Create a new OpenShift project:
-```bash
-PROJECT="my-quickstart"
-oc new-project ${PROJECT}
-```
-
-3. Install using Helm:
+1. **Get the values files.** Clone the quickstart and copy the install and model values into a new directory, for example `~/qodo-eval`. Run every later command from that directory.
 
 ```bash
-helm install my-quickstart ./chart --namespace ${PROJECT}
+git clone https://github.com/rh-ai-quickstart/qodo-code-review-and-governance.git
+mkdir -p ~/qodo-eval
+cp qodo-code-review-and-governance/quickstart/openshift/values.yaml ~/qodo-eval/values.yaml
+cp qodo-code-review-and-governance/quickstart/model/values.yaml ~/qodo-eval/model-values.yaml
+cd ~/qodo-eval
 ```
 
-#### If your quickstart requires a model
-
-**Option A: Use your own model (MaaS - Model as a Service)**
-
-If you have an existing model endpoint, provide the model name, endpoint, and API key:
-```bash
-helm install my-quickstart ./chart --namespace ${PROJECT} \
-  --set model.name=YOUR_MODEL_NAME \
-  --set model.endpoint=YOUR_MODEL_ENDPOINT \
-  --set model.api_key=YOUR_API_KEY
-```
-
-> **Note**: The `model.endpoint` should be the full URL including protocol and port if needed (e.g., `https://my-model.example.com` or `http://my-model:8080`).
-
-**Option B: Deploy with a model included in the chart**
-
-If you don't provide any model configuration, the chart will deploy a default model on your cluster:
-```bash
-helm install my-quickstart ./chart --namespace ${PROJECT}
-```
-
-> **Note**: Option B requires a GPU available in your cluster for the LLM deployment. See [Minimum hardware requirements](#minimum-hardware-requirements) for details. You must add your own model InferenceService template under `chart/templates/` for this option to work.
-
-#### Testing model access (before deploying)
-
-If you are bringing your own model (Option A), you can verify the endpoint is reachable **before** installing the chart:
+2. **Set your context, project and Trial email.**
 
 ```bash
-oc run test-model-access --rm -it --restart=Never \
-  --image=registry.access.redhat.com/ubi9/ubi-minimal:latest \
-  -- /bin/sh -c 'curl -sf --max-time 10 \
-    -H "Authorization: Bearer YOUR_API_KEY" \
-    -H "Content-Type: application/json" \
-    -d "{\"model\": \"YOUR_MODEL_NAME\", \"messages\": [{\"role\": \"user\", \"content\": \"Say hello in one word.\"}], \"max_tokens\": 10}" \
-    "YOUR_MODEL_ENDPOINT/v1/chat/completions" && echo "" && echo "SUCCESS" || echo "FAILED"'
+CTX="$(kubectl config current-context)"
+NS=qodo-eval
+TRIAL_EMAIL='your-trial-email'
 ```
 
-Replace `YOUR_API_KEY`, `YOUR_MODEL_NAME`, and `YOUR_MODEL_ENDPOINT` with your actual values.
+3. **Write your cluster's apps domain into `values.yaml`.** It is the part of the console address after `console-openshift-console.`:
+
+```bash
+APPS_DOMAIN="$(kubectl --context "$CTX" get configmap console-public -n openshift-config-managed \
+  -o jsonpath='{.data.consoleURL}' | sed 's#^https://console-openshift-console\.##')"
+echo "${APPS_DOMAIN:?could not read the apps domain}"
+sed -i.orig "s/CLUSTER_APPS_DOMAIN/$APPS_DOMAIN/g" values.yaml
+```
+
+4. **Install Qodo using Helm.**
+
+```bash
+helm registry login artifacts-self-hosted.qodo.ai --username "$TRIAL_EMAIL"
+
+helm upgrade --install qodo \
+  oci://artifacts-self-hosted.qodo.ai/codium-stack/qodo-onprem/qodo-onprem \
+  --version 7.32.8 --kube-context "$CTX" --namespace "$NS" \
+  -f ./values.yaml --timeout 15m
+```
+
+At the `Password:` prompt, enter your Trial license ID.
+
+5. **Pause the repository sync job.** The hourly sync job always calls the AI gateway, which stays off in this installation. Pause the job until you connect AI:
+
+```bash
+kubectl --context "$CTX" -n "$NS" patch cronjob qodo-sync-installations -p '{"spec":{"suspend":true}}'
+```
+
+6. **Wait for the installation.** Wait until all pods are Ready, all jobs are Complete and all claims are Bound. The first installation takes several minutes.
+
+```bash
+kubectl --context "$CTX" -n "$NS" get pods,jobs,pvc,routes
+```
+
+#### Sign in
+
+Display the first administrator password, then open the portal at `https://qodo-app-qodo-eval.<apps domain>`:
+
+```bash
+kubectl --context "$CTX" -n "$NS" get secret qodo-zitadel-secrets \
+  -o jsonpath='{.data.ZITADEL_INITIAL_ADMIN_PASSWORD}' | base64 -d; echo
+echo "https://qodo-app-qodo-eval.$APPS_DOMAIN"
+```
+
+Sign in as `zitadel-admin@zitadel.qodo-auth-qodo-eval.<apps domain>` with the password. Complete any enrollment prompts, then set a new password when Zitadel asks.
+
+Qodo makes no one an administrator automatically. After this first sign-in, promote the account:
+
+```bash
+kubectl --context "$CTX" -n "$NS" exec deploy/qodo-platform -- \
+  python -m modules.auth.scripts.promote_admin_cli \
+  --email admin@qodo-eval.internal --workspace-id onprem-workspace --yes
+```
+
+Reload the portal. If **Account management** does not appear, sign out and sign in again.
+
+#### Connect your Git provider
+
+In the portal, open **Integrations**, choose your Git provider and select **Add installation**. The wizard connects Qodo to your organization. For GitHub it creates a private GitHub App and you choose the repositories it can access. The provider delivers webhooks to `https://qodo-webhooks-qodo-eval.<apps domain>`. [Git provider setup](https://docs.qodo.ai/on-prem/git-integration/setup-the-git-integration)
+
+Qodo reviews pull requests once a model endpoint is configured.
+
+#### Test model access
+
+Qodo reaches your model from inside the project, through its AI gateway, with the API key in the `qodo-openai` Secret. The model endpoint must serve an OpenAI-compatible API with a chat model that supports tool calls and an embedding model at one base URL, for example a model gateway such as MaaS. You can run this check after [Installation](#installation) step 2, before you install Qodo.
+
+1. **Set the endpoint and store its API key.** Use the HTTPS base URL including `/v1`. If the endpoint needs no key, enter any value:
+
+```bash
+MODEL_BASE_URL='https://your-model-endpoint/v1'
+CHAT_MODEL='your-chat-model'
+EMBEDDING_MODEL='your-embedding-model'
+read -rsp 'Model API key: ' MODEL_API_KEY; echo
+printf '%s' "$MODEL_API_KEY" | kubectl --context "$CTX" -n "$NS" \
+  create secret generic qodo-openai --from-file=OPENAI_API_KEY=/dev/stdin
+unset MODEL_API_KEY
+```
+
+2. **Run the check in the project.** A temporary pod calls the chat model with a tool and asks the embedding model for 2000 and 1024 values, the sizes Qodo stores by default:
+
+```bash
+kubectl --context "$CTX" -n "$NS" run qodo-model-check --rm -i --restart=Never \
+  --image=registry.access.redhat.com/ubi9/ubi-minimal \
+  --env=MODEL_BASE_URL="$MODEL_BASE_URL" --env=CHAT_MODEL="$CHAT_MODEL" \
+  --env=EMBEDDING_MODEL="$EMBEDDING_MODEL" --override-type=strategic \
+  --overrides='{"spec":{"containers":[{"name":"qodo-model-check",
+    "env":[{"name":"MODEL_API_KEY","valueFrom":{"secretKeyRef":{"name":"qodo-openai","key":"OPENAI_API_KEY"}}}],
+    "securityContext":{"allowPrivilegeEscalation":false,"capabilities":{"drop":["ALL"]},
+      "runAsNonRoot":true,"seccompProfile":{"type":"RuntimeDefault"}}}]}}' \
+  -- sh -c '
+set -eu
+url="${MODEL_BASE_URL%/}"
+auth="Authorization: Bearer $MODEL_API_KEY"
+chat=$(curl -fsS --max-time 60 "$url/chat/completions" -H "$auth" -H "Content-Type: application/json" -d "{\"model\":\"$CHAT_MODEL\",\"messages\":[{\"role\":\"user\",\"content\":\"Call the get_status tool.\"}],\"tools\":[{\"type\":\"function\",\"function\":{\"name\":\"get_status\",\"description\":\"Return the service status.\",\"parameters\":{\"type\":\"object\",\"properties\":{}}}}],\"max_tokens\":256}" | tr -d " \n\t")
+case "$chat" in *\"tool_calls\":\[\{*) echo "Chat model: tool call OK" ;; *) echo "Chat model: no tool call in the response"; exit 1 ;; esac
+for dim in 2000 1024; do
+  emb=$(curl -fsS --max-time 60 "$url/embeddings" -H "$auth" -H "Content-Type: application/json" -d "{\"model\":\"$EMBEDDING_MODEL\",\"input\":\"Qodo\",\"dimensions\":$dim}" | tr -d " \n\t")
+  values=${emb#*\"embedding\":\[}; values=${values%%\]*}
+  n=$(( $(printf %s "$values" | tr -cd , | wc -c) + 1 ))
+  [ "$n" -eq "$dim" ] || { echo "Embedding model: returned $n values, not $dim"; exit 1; }
+  echo "Embedding model: $dim values OK"
+done'
+```
+
+A working endpoint prints `Chat model: tool call OK` and `Embedding model: 2000 values OK` and `1024 values OK`. If the embedding model cannot return 2000 values, ask Qodo for the embedding dimension settings before you install, because Qodo sizes its database at the first install. After you connect the model, you can also run Qodo's own gateway checks. [Verify model access and application behavior](https://docs.qodo.ai/on-prem/ai-gateway#5-verify-model-access-and-application-behavior)
+
+#### Connect a model
+
+**Option A: Use your own model (MaaS - Model as a Service).** Use the base URL, model names and API key your provider gives you.
+
+**Option B: Use a model served by vLLM on OpenShift AI.** Have the model-serving team deploy a chat model with tool calling enabled and an embedding model, and give you one OpenAI-compatible base URL for both.
+
+Both options use [`quickstart/model/values.yaml`](quickstart/model/values.yaml), which you copied to `model-values.yaml` in step 1. It turns on Qodo's AI gateway, starts the review workers and sends every review role to your chat model. For models on separate endpoints, see [Qodo AI gateway configuration](https://docs.qodo.ai/on-prem/ai-gateway).
+
+1. **Write your models into `model-values.yaml`.** Use the variables from [Test model access](#test-model-access), and set your chat model's context window in tokens:
+
+```bash
+CHAT_CONTEXT_TOKENS=32768
+sed -i.orig -e "s#MODEL_BASE_URL#$MODEL_BASE_URL#g" \
+  -e "s#EMBEDDING_MODEL_NAME#$EMBEDDING_MODEL#g" -e "s#CHAT_MODEL_NAME#$CHAT_MODEL#g" \
+  -e "s#CHAT_CONTEXT_TOKENS#$CHAT_CONTEXT_TOKENS#g" model-values.yaml
+```
+
+2. **Upgrade Qodo with both values files.**
+
+```bash
+helm upgrade qodo \
+  oci://artifacts-self-hosted.qodo.ai/codium-stack/qodo-onprem/qodo-onprem \
+  --version 7.32.8 --kube-context "$CTX" --namespace "$NS" \
+  -f ./values.yaml -f ./model-values.yaml --timeout 15m
+```
+
+3. **Resume the sync job** once the new pods are Ready:
+
+```bash
+kubectl --context "$CTX" -n "$NS" get pods
+kubectl --context "$CTX" -n "$NS" patch cronjob qodo-sync-installations -p '{"spec":{"suspend":false}}'
+```
+
+#### Option: private access
+
+Use [`quickstart/openshift-private/values.yaml`](quickstart/openshift-private/values.yaml) to keep everything inside the cluster. It creates no Route, needs no DNS record or certificate, and serves Qodo through an HTTPS gateway inside the project with a certificate the installation generates. You reach it through a localhost tunnel. Git providers cannot deliver webhooks to a private installation, so use Routes to review pull requests.
+
+Follow the same installation steps with two changes: in step 1, copy `quickstart/openshift-private/values.yaml` instead, and skip step 3 (the apps domain). Start the tunnel, which listens on 127.0.0.1 only, then display the first administrator password:
+
+```bash
+kubectl --context "$CTX" -n "$NS" port-forward --address 127.0.0.1 \
+  service/qodo-private-gateway 8443:443 >/dev/null &
+kubectl --context "$CTX" -n "$NS" get secret qodo-zitadel-secrets \
+  -o jsonpath='{.data.ZITADEL_INITIAL_ADMIN_PASSWORD}' | base64 -d; echo
+```
+
+Open Chrome with a separate profile. It sends the project hostnames to the tunnel and accepts only this installation's certificate:
+
+```bash
+kubectl --context "$CTX" -n "$NS" get secret qodo-private-tls \
+  -o jsonpath='{.data.tls\.crt}' | base64 -d > qodo-private.crt
+SPKI="$(openssl x509 -in qodo-private.crt -pubkey -noout |
+  openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64)"
+CHROME='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'   # Linux: google-chrome
+"$CHROME" --user-data-dir="$PWD/chrome-profile" \
+  --host-resolver-rules="MAP *.$NS.svc.cluster.local 127.0.0.1:8443" \
+  --ignore-certificate-errors-spki-list="$SPKI" \
+  "https://qodo-app.$NS.svc.cluster.local"
+```
+
+Sign in as `zitadel-admin@zitadel.qodo-auth.qodo-eval.svc.cluster.local`, set a new password and promote the account as shown in [Sign in](#sign-in). When you finish, close Chrome and stop the tunnel with `kill %1`.
 
 ### Validating the deployment
 
-> **CONTRIBUTOR TODO: add validation steps**
->
-> Tell users how to verify the deployment was successful.
->
-> **Include:**
-> - Commands to check pod status
-> - How to access the application (routes, URLs)
-> - How to verify functionality (e.g., "run helm test")
-> - Expected output/behavior
->
-> **Example:**
->
-> 1. Check all pods are running:
->    ```bash
->    oc get pods -n ${PROJECT}
->    ```
->    
-> 2. Get the application URL:
->    ```bash
->    echo https://$(oc get route/my-app -n ${PROJECT} --template='{{.spec.host}}')
->    ```
->    
-> 3. Test the endpoint is responding:
->    ```bash
->    curl -s https://$(oc get route/my-app -n ${PROJECT} --template='{{.spec.host}}')/health
->    ```
->
-> If your quickstart uses a model, you can run the included Helm test:
-> ```bash
-> helm test my-quickstart --namespace ${PROJECT}
-> ```
->
-> If your quickstart does not use a model, remove the helm test step and add your own validation steps.
+1. Check that all pods are Ready, all jobs are Complete, all claims are Bound and, for the Routes default, that the Routes exist:
+
+```bash
+kubectl --context "$CTX" -n "$NS" get pods,jobs,pvc,routes
+```
+
+2. Open the portal and sign in as described in [Sign in](#sign-in). **Account management** appears after you promote the first administrator.
+3. With a Git provider and a model connected, open a test pull request in a connected repository. Qodo posts its review on the pull request, and the findings also appear in the portal.
 
 ### Delete
 
-> **CONTRIBUTOR TODO: verify deletion steps**
->
-> Provide clear instructions to cleanly remove the deployment.
->
-> **Include:**
-> - Command to uninstall via Helm
-> - Any manual cleanup needed (secrets, PVCs, etc.)
-> - How to verify complete removal
->
-> Users should be able to return their environment to pre-deployment state.
->
-> **Example:**
->
-> To completely remove the deployment:
->
-> 1. Uninstall the Helm release:
->    ```bash
->    helm uninstall my-quickstart --namespace ${PROJECT}
->    ```
->
-> 2. (Optional) Delete the project:
->    ```bash
->    oc delete project ${PROJECT}
->    ```
+1. Uninstall the Helm release and remove your Qodo registry login, which Helm keeps on your workstation:
+
+```bash
+helm uninstall qodo --kube-context "$CTX" --namespace "$NS"
+helm registry logout artifacts-self-hosted.qodo.ai
+```
+
+2. Helm leaves the persistent volume claims and their data. To remove everything, the cluster administrator deletes the project, which also removes its claims and Secrets:
+
+```bash
+kubectl delete namespace "$NS"
+kubectl get namespace "$NS"   # NotFound once deletion finishes
+```
+
+3. In the Git provider, remove the Qodo integration you added in [Connect your Git provider](#connect-your-git-provider). For the private access option, also delete `chrome-profile` and `qodo-private.crt` from your working directory.
 
 ## Repository structure
 
-> **CONTRIBUTOR TODO: update the file tree**
->
-> Show the organization of your repository so contributors understand where things are.
->
-> Update this to reflect your actual structure - add application code directories, additional config folders, etc.
->
-> Keep it concise - don't list every single file, just the important directories and key files.
+The licensed Qodo application chart comes from the OCI registry used in the install command. The repository contains the quickstart documentation, the values files and the starter chart supplied by Red Hat.
 
-```
+```text
 .
-├── chart/                    # Helm chart for deploying the quickstart
-│   ├── Chart.yaml            # Chart metadata
-│   ├── values.yaml           # Default configuration values (model info, resources, etc.)
-│   └── templates/            # Kubernetes resource templates
-│       ├── test-model-access.yaml  # Helm test for verifying model connectivity
-│       └── ...               # Add your templates here (deployments, services, etc.)
-├── docs/
-│   └── images/               # Architecture diagrams and screenshots
-└── README.md
+├── chart/
+│   ├── Chart.yaml                       # Red Hat quickstart starter chart
+│   ├── values.yaml                      # Starter chart values
+│   └── templates/test-model-access.yaml # Starter chart's Helm test
+├── quickstart/
+│   ├── openshift/values.yaml            # Install values, OpenShift Routes (project qodo-eval)
+│   ├── openshift-private/values.yaml    # Install values, private access (project qodo-eval)
+│   └── model/values.yaml                # Model values, one OpenAI-compatible endpoint
+├── docs/images/
+│   └── qodo-openshift-architecture.svg  # Webhook, inference, and review flow
+├── LICENSE                              # Apache-2.0, covers this repository's content
+└── README.md                            # Requirements, deployment steps and product video
 ```
 
-> **EXAMPLE:** If your quickstart includes application source code (e.g., a web UI, API server), add it as a sibling directory to chart/. For example:
-> ```
-> ├── my-app/                 # Application source code
-> │   ├── app.py
-> │   ├── Containerfile
-> │   └── requirements.txt
-> ```
+This repository's documentation, values files and starter chart are licensed under the Apache License 2.0. Qodo itself is proprietary software, installed from the Qodo registry under your Qodo license terms.
 
 ## References
 
-> **CONTRIBUTOR TODO: add relevant links**
->
-> This section is RECOMMENDED but optional.
->
-> **Include links to:**
-> - Official documentation for technologies used
-> - Blog posts or articles about the use case
-> - Research papers or whitepapers
-> - Related quickstarts or examples
-> - Partner/vendor documentation
->
-> **Example:**
-> - [OpenShift AI Documentation](https://docs.redhat.com/en/openshift-ai)
-> - [LangChain Documentation](https://langchain.com/docs)
-> - [Blog: Building HIPAA-Compliant AI Applications](https://example.com/blog)
->
-> _Remove this section entirely if you have no references to add._
-
-## Technical details
-
-> **CONTRIBUTOR TODO: add technical deep dive**
->
-> This section is OPTIONAL.
->
-> **Use this for:**
-> - How the components work together technically
-> - Implementation details developers would want to know
-> - Model details (size, quantization, context window)
-> - API endpoints and integration points
-> - Performance characteristics
->
-> This is where technical depth goes - the earlier sections focus on the use case.
->
-> _Remove this section if not needed._
+- [Deploy Qodo using Helm](https://docs.qodo.ai/on-prem/qodo-on-prem-helm-chart-overview)
+- [Qodo infrastructure requirements](https://docs.qodo.ai/on-prem/qodo-on-premise/infrastructure-requirements)
+- [Configure the Qodo AI gateway](https://docs.qodo.ai/on-prem/ai-gateway)
+- [Connect your Git provider](https://docs.qodo.ai/on-prem/git-integration/setup-the-git-integration)
+- [Manage review rules](https://docs.qodo.ai/governance/rule-enforcement/generate-and-manage-rules)
+- [Red Hat OpenShift AI documentation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed)
 
 ## Tags
 
-> **CONTRIBUTOR TODO: add metadata and tags for publication**
->
-> Tags are REQUIRED for publication to redhat.com catalog.
->
-> **Fill in:**
-> - **Title:** (must match H1 heading, max 64 chars)
-> - **Description:** (must match short description, max 160 chars)
-> - **Industry:** ONE from the list in CONTRIBUTING.md (e.g., Healthcare, Retail, Financial Services)
-> - **Product:** Primary Red Hat product (e.g., OpenShift AI, OpenShift, RHEL)
-> - **Use case:** Optional descriptor (e.g., security, automation, productivity)
-> - **Partner:** Optional, list partners if applicable (e.g., NVIDIA, Intel)
->
-> **Example:**
->
-> **Title:** Protect patient data with LLM guardrails  
-> **Description:** Deploy HIPAA-compliant AI assistants for healthcare with built-in data protection and audit logging  
-> **Industry:** Healthcare provider  
-> **Product:** OpenShift AI  
-> **Use case:** Security, compliance  
-> **Partner:** N/A  
+- **Title:** Qodo - The AI Code Review and Governance Layer.
+- **Description:** See how Qodo on OpenShift catches critical bugs and enforces enterprise dependency policies in a single pull request, before code reaches production.
+- **Industry:** Retail
+- **Product:** Red Hat OpenShift AI
+- **Use case:** Code review
+- **Partner:** Qodo
